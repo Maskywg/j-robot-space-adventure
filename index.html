@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>與黃仁勳機器人太空大冒險 - 互動小隊遊戲</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- 引入 Google Fonts 提升排版質感 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- 頂部控制列 -->
+    <header class="top-bar">
+        <div class="logo">🚀 與黃仁勳機器人太空大冒險</div>
+        <div class="controls">
+            <button id="btn-font-decrease" class="btn-icon" title="字體變小">A-</button>
+            <button id="btn-font-increase" class="btn-icon" title="字體變大">A+</button>
+            <button id="btn-settings-toggle" class="btn-text">⚙️ 飛船設定</button>
+            <button id="btn-restart" class="btn-text btn-danger" style="display: none;">🔄 重新導航</button>
+        </div>
+    </header>
+
+    <main class="game-container">
+        <!-- 畫面一：設定與角色創立畫面 -->
+        <section id="setup-screen" class="card fade-in">
+            <h2>🛸 Hopper-1 號飛船準備啟航</h2>
+            <p class="subtitle">輸入太空隊員的名字與技能，跟著 J-Robot 隊長出發探險！（適合 1-4 人同樂）</p>
+
+            <!-- API 金鑰輸入 -->
+            <div class="form-group key-section">
+                <label for="input-api-key">🔑 Groq API 金鑰 (安全儲存於您的本地瀏覽器)</label>
+                <div class="input-with-button">
+                    <input type="password" id="input-api-key" placeholder="輸入 gsk_ 開頭的金鑰...">
+                    <button id="btn-save-key" class="btn-primary">儲存金鑰</button>
+                </div>
+                <small class="help-text">金鑰僅保存在本機，不會上傳到任何第三方伺服器。</small>
+            </div>
+
+            <hr class="divider">
+
+            <!-- 角色設定 -->
+            <h3>👥 太空隊員登機名單</h3>
+            <div id="players-setup-list" class="players-setup-container">
+                <!-- 預設 4 個角色欄位，由 JS 初始化 -->
+            </div>
+
+            <!-- 出發首站選擇 -->
+            <div class="form-group destination-select">
+                <label for="select-start-location">📍 太空探險首站：</label>
+                <select id="select-start-location">
+                    <option value="火星太空夜市（尋找外星臭豆腐與烤香腸）">🪐 火星太空夜市（尋找外星臭豆腐與烤香腸）</option>
+                    <option value="超速顯卡星系（參觀壯觀的 AI 晶片工廠）">🌌 超速顯卡星系（參觀壯觀的 AI 晶片工廠）</option>
+                    <option value="神秘黑洞邊緣（時間流速變慢的奇異邊境）">🕳️ 神秘黑洞邊緣（時間流速變慢的奇異邊境）</option>
+                    <option value="矽谷星雲太空站（進行皮衣拋光與燃料補給）">🛰️ 矽谷星雲太空站（進行皮衣拋光與燃料補給）</option>
+                </select>
+            </div>
+
+            <button id="btn-start-game" class="btn-large btn-success">🚀 啟動引擎，飛向宇宙！</button>
+        </section>
+
+        <!-- 畫面二：主遊戲畫面（故事與選項） -->
+        <section id="game-screen" class="game-layout" style="display: none;">
+            <!-- 左側：太空艙大螢幕日誌與決策區 -->
+            <div class="story-panel card">
+                <!-- 🔊 語音朗讀與操作狀態列 -->
+                <div class="story-actions">
+                    <span class="location-badge">🌌 星際座標：<span id="current-location-text">未知星域</span></span>
+                    <button id="btn-tts" class="btn-tts">🔊 J-Robot 讀日誌</button>
+                </div>
+
+                <!-- 故事文本內容 -->
+                <div id="story-content-container" class="story-body">
+                    <!-- 最新太空故事會在這裡動態插入 -->
+                </div>
+
+                <!-- 載入中動畫 -->
+                <div id="loading-indicator" class="loading-container" style="display: none;">
+                    <div class="spinner"></div>
+                    <p>J-Robot 正在用最新顯示卡計算下一個量子跳躍坐標，請稍候...</p>
+                </div>
+
+                <hr class="divider">
+
+                <!-- 決策選項區 -->
+                <div id="options-container" class="options-grid">
+                    <!-- 選項按鈕會在這裡動態生成 -->
+                </div>
+
+                <!-- 自訂行動輸入區 -->
+                <div class="custom-action-area">
+                    <label for="input-custom-action">💡 都不符合心意？輸入你們的自訂太空行動：</label>
+                    <div class="input-with-button">
+                        <input type="text" id="input-custom-action" placeholder="例如：我想叫 J-Robot 講一個笑話、或是拿出太空泡麵吃...">
+                        <button id="btn-submit-custom" class="btn-primary">送出指令</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右側：太空隊員狀態與共享貨艙 -->
+            <div class="party-panel">
+                <!-- 小隊狀態 -->
+                <div class="card sidebar-card">
+                    <h3>👥 太空隊員狀態</h3>
+                    <div id="party-list" class="party-status-list">
+                        <!-- 隊員卡片 -->
+                    </div>
+                </div>
+
+                <!-- 共享貨艙 -->
+                <div class="card sidebar-card">
+                    <h3>🎒 共享物資箱</h3>
+                    <div id="inventory-list" class="inventory-grid">
+                        <div class="empty-inventory">物資箱空空如也，太空冒險中可以收集外星科技或食物！</div>
+                    </div>
+                </div>
+
+                <!-- 事件播報日誌 -->
+                <div class="card sidebar-card log-card">
+                    <h3>📜 飛船廣播日誌</h3>
+                    <div id="event-log" class="event-log-container">
+                        <div class="log-item">🚀 飛船成功駛離地球軌道！</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 金鑰設定浮動視窗 (Modal) -->
+    <div id="settings-modal" class="modal" style="display: none;">
+        <div class="modal-content card">
+            <span class="close-modal">&times;</span>
+            <h2>⚙️ 飛船系統設定</h2>
+            <div class="form-group">
+                <label for="modal-api-key">🔑 Groq API 金鑰：</label>
+                <input type="password" id="modal-api-key" placeholder="輸入 gsk_ 開頭的金鑰...">
+            </div>
+            <div class="form-group">
+                <label for="select-model">🤖 AI J-Robot 大腦模型：</label>
+                <select id="select-model">
+                    <option value="llama-3.3-70b-versatile">Llama 3.3 70B (推薦，故事極佳)</option>
+                    <option value="llama-3.1-8b-instant">Llama 3.1 8B (極速對話)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="range-tts-rate">🗣️ J-Robot 說話速度：</label>
+                <div class="range-container">
+                    <input type="range" id="range-tts-rate" min="0.5" max="1.5" step="0.1" value="1">
+                    <span id="tts-rate-value">1.0x</span>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button id="btn-modal-save" class="btn-primary">儲存設定</button>
+                <button id="btn-modal-close" class="btn-text">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 頁尾宣告 -->
+    <footer class="footer">
+        <p>© 2026 J-Robot 太空大冒險多人同樂網頁版 - 專為樂齡同學設計</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
